@@ -1,0 +1,904 @@
+:root {
+  /* ===========================================================
+     PALETA "VOID" — para mudar a cor do menu inteiro, mexa SÓ
+     nestas linhas. --accent é o que brilha (slider, aba ativa,
+     foco), --accent-deep é o botão principal, --warn é a cor de
+     "você mexeu nisso" e do aviso de recriar o carro.
+     =========================================================== */
+  --alpha: .82;
+  --ink: #f1eaff;
+  --muted: #b7a8d8;
+  --faint: #867aa4;
+  --line: rgba(178, 140, 255, .13);
+  --line-2: rgba(178, 140, 255, .27);
+  --field: rgba(150, 100, 255, .09);
+  --accent: #a86bff;
+  --accent-2: #d9b8ff;
+  --accent-deep: #6a2bd8;
+  --glow: rgba(168, 107, 255, .45);
+  --warn: #ff7ae0;
+  --bad: #ff5d7a;
+  --ok: #62f0c0;
+  /* a cor da DICA (a faixa translúcida no slider): dourado do tema. Não é --warn e
+     não é --bad: a dica nunca é aviso de erro, é só leitura de onde os carros reais ficam. */
+  --hint: #fde047;
+  --thumb: 16px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  color: var(--ink);
+  font-family: "Bahnschrift", "Segoe UI", "Roboto Condensed", system-ui, sans-serif;
+  font-size: 14px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input, textarea { user-select: text; -webkit-user-select: text; }
+.hidden { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ------------------------------------------------------------ painel */
+
+.panel {
+  position: fixed;
+  top: 14px; right: 14px; bottom: 14px;
+  width: min(540px, calc(100vw - 24px));
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(168deg, rgba(46, 22, 78, var(--alpha)) 0%, rgba(14, 8, 26, var(--alpha)) 42%, rgba(6, 3, 12, var(--alpha)) 100%);
+  /* sem backdrop-filter: em NUI o jogo não está no DOM, e no CEF ele só pintava um retângulo preto em volta */
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(217, 184, 255, .12);
+  overflow: hidden;
+  animation: enter .2s ease-out;
+}
+
+@keyframes enter {
+  from { transform: translateX(24px); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+
+/* ------------------------------------------------------------ desenho de fundo (oficina) */
+
+.deco {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--accent-2);
+  opacity: .09;
+  pointer-events: none;
+}
+#app.no-decor .deco { display: none; }
+
+/* tudo que é interface fica por cima do desenho */
+.head, .toolbar, .tabs, .rebuild, .help, .list, .empty, .access, .xml, .foot { position: relative; z-index: 1; }
+
+/* na aba Acesso a busca e os interruptores do carro não fazem sentido */
+#app.access-mode .toolbar,
+#app.access-mode .rebuild { display: none; }
+
+/* ------------------------------------------------------------ cabeçalho */
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 13px 14px 9px;
+}
+
+/* o crédito nunca é cortado: se a linha nome+versão+crédito não couber ao lado
+   dos chips, os chips descem para a segunda linha do cabeçalho */
+.brand { display: flex; align-items: center; gap: 9px; flex: 0 1 auto; min-width: max-content; max-width: 100%; }
+
+.dot {
+  width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto;
+  background: radial-gradient(circle at 32% 30%, #efe0ff, var(--accent) 48%, var(--accent-deep));
+  box-shadow: 0 0 12px var(--glow);
+}
+
+.title { min-width: 0; }
+.title h1 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: #fff; text-shadow: 0 0 14px var(--glow); }
+.title p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.title .stale { color: var(--bad); font-weight: 600; }
+.credit { color: var(--accent-2); font-weight: 600; font-size: 11.5px; text-shadow: 0 0 10px var(--glow); }
+
+.head-right { display: flex; align-items: center; gap: 7px; flex: 0 0 auto; margin-left: auto; }
+
+.chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.chip.mod { color: var(--warn); background: rgba(255, 122, 224, .14); border: 1px solid rgba(255, 122, 224, .4); }
+.chip.ok  { color: var(--ok); background: rgba(98, 240, 192, .12); border: 1px solid rgba(98, 240, 192, .36); }
+
+.link {
+  background: none; border: 0; padding: 0;
+  font-size: 12px; color: var(--muted);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.link:hover { color: var(--bad); }
+.link.confirm { color: var(--bad); font-weight: 600; }
+
+.x {
+  width: 28px; height: 28px; flex: 0 0 auto;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--field);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1;
+}
+.x:hover { color: var(--ink); background: rgba(178, 140, 255, .16); }
+
+/* ------------------------------------------------------------ barra de ferramentas */
+
+.toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px 10px;
+}
+
+.find { position: relative; min-width: 0; }
+.find::before {
+  content: "\2315";
+  position: absolute; left: 9px; top: 50%; transform: translateY(-52%);
+  font-size: 15px; color: var(--faint); pointer-events: none;
+}
+
+#search {
+  width: 100%;
+  height: 31px;
+  padding: 0 10px 0 27px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: rgba(8, 4, 16, .45);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+#search::placeholder { color: var(--faint); }
+#search:focus { border-color: rgba(168, 107, 255, .6); background: rgba(4, 2, 10, .6); outline: none; box-shadow: 0 0 12px rgba(168, 107, 255, .18); }
+#search::-webkit-search-cancel-button { -webkit-appearance: none; }
+
+.opac { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--faint); }
+.opac input { width: 54px; height: 3px; accent-color: var(--accent); cursor: pointer; }
+
+.switches { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 6px; }
+
+.sw {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-width: 0;
+  padding: 4px 7px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: rgba(8, 4, 16, .4);
+  cursor: pointer;
+  font-size: 11.5px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+.sw:hover { border-color: var(--line-2); color: var(--muted); }
+.sw input { position: absolute; opacity: 0; pointer-events: none; }
+.sw .knob {
+  width: 24px; height: 14px; border-radius: 999px; flex: 0 0 auto;
+  background: rgba(178, 140, 255, .22);
+  position: relative; transition: background .15s;
+}
+.sw .knob::after {
+  content: ""; position: absolute; top: 2px; left: 2px;
+  width: 10px; height: 10px; border-radius: 50%;
+  background: #fff; transition: transform .15s;
+}
+.sw input:checked + .knob { background: var(--accent-deep); box-shadow: 0 0 10px var(--glow); }
+.sw input:checked + .knob::after { transform: translateX(10px); }
+.sw input:checked ~ .txt { color: var(--ink); }
+.sw input:focus-visible + .knob { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sw .txt { overflow: hidden; text-overflow: ellipsis; }
+
+/* ------------------------------------------------------------ abas */
+
+/* a barra de abas não cabe em 1080p com as abas de arquivo: ela rola na horizontal
+   com barra visível, roda do mouse, e setas nas pontas */
+.tabs-wrap {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  padding: 0 8px 10px;
+}
+.tabs {
+  flex: 1 1 auto;
+  display: flex;
+  gap: 3px;
+  padding: 0 6px 2px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(168, 107, 255, .8) rgba(0, 0, 0, .5);
+}
+.tabs::-webkit-scrollbar { height: 10px; }
+.tabs::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, .5);
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+.tabs::-webkit-scrollbar-thumb {
+  background: rgba(168, 107, 255, .8);
+  border-radius: 6px;
+}
+.tabs::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+.tabs-arrow {
+  flex: 0 0 26px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid rgba(168, 107, 255, .5);
+  background: rgba(20, 8, 34, .72);
+  color: var(--accent-2);
+  font-size: 17px;
+  line-height: 1;
+}
+.tabs-arrow:hover { background: rgba(168, 107, 255, .3); color: #fff; }
+
+.tab {
+  flex: 1 0 auto;
+  position: relative;
+  min-width: 56px;
+  padding: 6px 7px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--faint);
+  font-size: 11.5px;
+  white-space: nowrap;
+  text-align: center;
+  transition: background .12s, color .12s;
+}
+.tab:hover { color: var(--ink); background: var(--field); }
+.tab.on { color: #fff; background: rgba(168, 107, 255, .2); border-color: rgba(168, 107, 255, .55); font-weight: 600; box-shadow: inset 0 0 14px rgba(168, 107, 255, .18); }
+.tab.mod { color: var(--warn); }
+.tab.mod::after {
+  content: ""; position: absolute; top: 3px; right: 4px;
+  width: 5px; height: 5px; border-radius: 50%; background: var(--warn);
+  box-shadow: 0 0 8px rgba(255, 122, 224, .8);
+}
+
+/* ------------------------------------------------------------ aviso de recriar */
+
+.rebuild {
+  margin: 0 14px 8px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: rgba(255, 122, 224, .1);
+  border: 1px solid rgba(255, 122, 224, .35);
+  font-size: 12px;
+  color: var(--warn);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  line-height: 1.35;
+}
+
+/* barra do que o JOGO montou: dourado, a cor da informação (não é perigo e não é
+   "você mexeu": é o estado do arquivo no jogo) */
+.rebuild.mount {
+  background: rgba(253, 224, 71, .09);
+  border-color: rgba(253, 224, 71, .4);
+  color: var(--hint);
+}
+
+/* ------------------------------------------------------------ resumo da atualizacao */
+
+.result {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  left: 16px;
+  right: 16px;
+  transform: translateY(-50%);
+  max-height: min(68%, 470px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 15px;
+  border-radius: 13px;
+  background: rgba(9, 4, 18, .97);
+  border: 1px solid var(--line-2);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .6), 0 0 22px rgba(168, 107, 255, .16);
+  animation: pop .18s ease-out;
+}
+
+@keyframes pop {
+  from { transform: translateY(-50%) scale(.97); opacity: 0; }
+  to   { transform: translateY(-50%) scale(1); opacity: 1; }
+}
+
+/* contagem de tempo da caixa: quando a barrinha acaba, o resumo fecha sozinho */
+.result .rbar {
+  position: absolute;
+  left: 12px; right: 12px; bottom: 6px;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--accent), var(--accent-2));
+  transform-origin: left center;
+  animation: reshold var(--hold, 5s) linear forwards;
+}
+
+@keyframes reshold {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+.result-top { display: flex; align-items: center; gap: 8px; }
+.result-top h2 { margin: 0; font-size: 13.5px; letter-spacing: .3px; }
+.result-top .x { margin-left: auto; }
+
+.result-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  min-height: 0;
+  overflow: auto;
+}
+
+.rc {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 8px 8px;
+  border-radius: 10px;
+  background: rgba(178, 140, 255, .05);
+  border: 1px solid var(--line);
+}
+.rc.now  { border-left: 3px solid var(--ok); }
+.rc.wait { border-left: 3px solid var(--warn); }
+
+.rct { margin: 0; font-size: 11.5px; font-weight: 700; letter-spacing: .2px; }
+.rc.now .rct  { color: var(--ok); }
+.rc.wait .rct { color: var(--warn); }
+
+.rcList { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
+.rcList li { font-size: 11.5px; line-height: 1.3; color: var(--muted); }
+.rcList li b { color: var(--ink); font-weight: 600; }
+.rcList li.none { color: var(--faint); font-style: italic; }
+.rcList li.more { color: var(--faint); }
+
+.result-foot { display: flex; align-items: center; gap: 8px; }
+.rhint { flex: 1 1 auto; min-width: 0; font-size: 11.5px; line-height: 1.35; color: var(--faint); }
+
+/* ------------------------------------------------------------ ajuda */
+
+.help {
+  margin: 0 14px 6px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: var(--field);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+.help summary { cursor: pointer; color: var(--ink); }
+.help ul { margin: 6px 0 2px; padding-left: 16px; display: grid; gap: 4px; line-height: 1.35; }
+.help b { color: var(--accent-2); font-weight: 600; }
+
+/* ------------------------------------------------------------ lista de ajustes */
+
+.list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 6px 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(168, 107, 255, .4) transparent;
+}
+.list::-webkit-scrollbar { width: 8px; }
+.list::-webkit-scrollbar-thumb { background: rgba(168, 107, 255, .35); border-radius: 8px; }
+
+.empty { padding: 18px; text-align: center; color: var(--muted); margin: 0; font-size: 13px; }
+
+.row {
+  --fill: var(--accent);
+  padding: 7px 9px 3px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 10px;
+}
+.row:hover { background: rgba(178, 140, 255, .05); }
+.row.mod { --fill: var(--warn); background: rgba(255, 122, 224, .05); }
+
+/* linha 1: nome + valor (o slider é o controle; o número só mostra) */
+
+.r1 { display: flex; align-items: center; gap: 7px; min-height: 21px; }
+.r1 label { flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.2; }
+
+.num {
+  flex: 0 0 auto;
+  width: 72px; height: 21px;
+  padding: 0 4px;
+  text-align: right;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: text;
+}
+.num:hover { background: var(--field); }
+.num:focus { background: rgba(4, 2, 10, .65); border-color: rgba(168, 107, 255, .65); outline: none; }
+.num[type=text] { caret-color: var(--accent); }
+.row.mod .num { color: var(--warn); }
+
+.unit { flex: 0 0 auto; min-width: 14px; font-size: 11px; color: var(--faint); }
+
+.rst, .info {
+  flex: 0 0 auto;
+  width: 20px; height: 20px; border-radius: 6px;
+  border: 1px solid transparent; background: transparent; color: var(--faint);
+  font-size: 12px; line-height: 1; padding: 0;
+}
+.rst:hover, .info:hover { color: var(--ink); background: var(--field); }
+.row:not(.mod) .rst { visibility: hidden; }
+
+/* selo "recria": você mexeu nele, mas só pega por inteiro depois de recriar o carro */
+.pend {
+  flex: 0 0 auto;
+  display: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .3px;
+  color: var(--bad);
+  background: rgba(255, 93, 122, .14);
+  border: 1px solid rgba(255, 93, 122, .42);
+}
+.row.mod.wait .pend { display: block; }
+
+/* campo de CCarHandlingData: não pega nem com "Recriar carro", só pelo arquivo (Salvar + restart) */
+.row.meta.mod .pend {
+  display: block;
+  color: var(--accent-2);
+  background: rgba(168, 107, 255, .14);
+  border-color: rgba(217, 184, 255, .45);
+}
+
+/* linha 2: o slider manda. −/+ dos lados, travas escritas embaixo */
+
+.r2 { display: flex; align-items: center; gap: 8px; }
+
+.stp {
+  width: 27px; height: 27px; flex: 0 0 auto;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: rgba(8, 4, 16, .45);
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1;
+  padding: 0;
+  transition: background .1s, color .1s, box-shadow .1s;
+}
+.stp:hover { color: #fff; background: rgba(168, 107, 255, .22); border-color: var(--line-2); box-shadow: 0 0 10px rgba(168, 107, 255, .2); }
+.stp:active { transform: translateY(1px); }
+
+.track { position: relative; flex: 1 1 auto; min-width: 0; height: 30px; }
+
+.rng {
+  -webkit-appearance: none;
+  appearance: none;
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  display: block;
+}
+.rng::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--fill) var(--p), rgba(178, 140, 255, .16) var(--p));
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6);
+}
+.rng::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--thumb); height: var(--thumb);
+  margin-top: calc((6px - var(--thumb)) / 2);
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--fill);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .6), 0 0 12px var(--glow);
+  transition: transform .08s;
+}
+.rng:hover::-webkit-slider-thumb { transform: scale(1.08); }
+.rng:active::-webkit-slider-thumb { transform: scale(1.16); }
+
+.tick {
+  position: absolute;
+  top: 10px;
+  left: calc(8px + (100% - 16px) * var(--o, 0));
+  width: 2px; height: 14px;
+  border-radius: 1px;
+  background: rgba(241, 234, 255, .62);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.lo, .hi {
+  position: absolute;
+  top: 21px;
+  font-size: 10px;
+  color: var(--faint);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.lo { left: 1px; }
+.hi { right: 1px; }
+
+/* ------------------------------------------------------------ faixa de DICA
+   O que os números reais desta classe dizem (hints.lua). As três camadas ficam
+   ATRÁS do input (por isso o trilho e o botão branco pintam por cima) e nenhuma
+   delas recebe mouse: pointer-events none em tudo. A faixa não trava, não limita
+   e não pode ser arrastada — é informação. */
+.halo, .hband, .hmed, .sband, .sline {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .14s, background .14s;
+}
+/* o que existe na rua (2%..98% dos carros medidos) */
+.halo {
+  top: 4px; height: 16px;
+  left: calc(8px + (100% - 16px) * var(--a, 0));
+  width: calc((100% - 16px) * var(--w, 0));
+  border-radius: 8px;
+  background: var(--hint-halo, rgba(217, 184, 255, .2));
+}
+/* a zona típica (25%..75%): dourada quando o seu valor está dentro dela */
+.hband {
+  top: 5px; height: 14px;
+  left: calc(8px + (100% - 16px) * var(--a, 0));
+  width: calc((100% - 16px) * var(--w, 0));
+  border-radius: 6px;
+  background: rgba(253, 224, 71, .5);
+  box-shadow: 0 0 9px rgba(253, 224, 71, .18);
+}
+/* mediana dos carros medidos */
+.hmed {
+  top: 3px; height: 18px; width: 2px;
+  left: calc(8px + (100% - 16px) * var(--m, 0));
+  border-radius: 1px;
+  background: rgba(253, 224, 71, .8);
+}
+#app.hints .halo, #app.hints .hband, #app.hints .hmed,
+#app.hints .sband, #app.hints .sline { opacity: 1; }
+/* fora da zona típica: a mesma faixa, mas roxa — muda de tom, nunca de comportamento */
+#app.hints .row.hfar .hband { background: rgba(217, 184, 255, .42); box-shadow: 0 0 9px rgba(168, 107, 255, .2); }
+#app.hints .row.hfar .hmed { background: rgba(217, 184, 255, .7); }
+
+/* ------------------------------------------------------------ sugestão do carro REAL
+   A camada de CIMA é diferente de propósito: em vez de pintar por dentro (como a faixa de
+   classe, dourada), a sugestão é contorno tracejado + linha do alvo, mais alta que o trilho.
+   Assim as duas faixas não se confundem quando se sobrepõem, sem precisar de cor nova: continua
+   roxo/amarelo/preto. Opacidade sempre acima de 50%. */
+.sband {
+  top: 1px; height: 22px;
+  left: calc(8px + (100% - 16px) * var(--a, 0));
+  width: calc((100% - 16px) * var(--w, 0));
+  border: 1px dashed rgba(217, 184, 255, .75);
+  border-radius: 7px;
+  background: rgba(168, 107, 255, .16);
+}
+.sline {
+  top: 0; height: 24px; width: 2px;
+  left: calc(8px + (100% - 16px) * var(--m, 0));
+  border-radius: 1px;
+  background: rgba(253, 224, 71, .9);
+  box-shadow: 0 0 0 1px rgba(4, 2, 10, .55);
+}
+
+/* texto de apoio */
+
+.doc { display: none; margin: 1px 0 6px; padding: 6px 8px; border-radius: 8px; background: rgba(4, 2, 10, .45); border: 1px solid var(--line); }
+#app.docs .doc, .row.open .doc { display: block; }
+.desc { margin: 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.tip  { margin: 3px 0 0; font-size: 11.5px; line-height: 1.4; color: var(--faint); }
+.bounds { margin: 3px 0 0; font-size: 11px; line-height: 1.4; color: var(--accent-2); }
+.hintz  { margin: 3px 0 0; font-size: 11px; line-height: 1.4; color: var(--hint); }
+/* texto da sugestão: mesmo tamanho, cor da família roxa, para não brigar com o dourado da classe */
+.sugz   { margin: 3px 0 0; font-size: 11px; line-height: 1.4; color: var(--accent-2); }
+.grp  { display: none; margin: 3px 0 0; font-size: 11px; color: var(--accent-2); }
+#app.searching .grp { display: block; }
+
+/* ------------------------------------------------------------ aba acesso */
+
+.access {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(168, 107, 255, .4) transparent;
+}
+.access::-webkit-scrollbar { width: 8px; }
+.access::-webkit-scrollbar-thumb { background: rgba(168, 107, 255, .35); border-radius: 8px; }
+
+.acc-intro { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.acc-intro b { color: var(--accent-2); font-weight: 600; }
+
+.acc-add { display: flex; gap: 6px; }
+.acc-add input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 31px;
+  padding: 0 9px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: rgba(8, 4, 16, .45);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+}
+.acc-add input::placeholder { color: var(--faint); }
+.acc-add input:focus {
+  border-color: rgba(168, 107, 255, .6);
+  background: rgba(4, 2, 10, .6);
+  outline: none;
+  box-shadow: 0 0 12px rgba(168, 107, 255, .18);
+}
+.acc-add .btn { height: 31px; }
+
+.acc-hint { margin: -3px 0 0; font-size: 11px; line-height: 1.4; color: var(--faint); }
+.acc-hint b { color: var(--accent-2); font-weight: 600; }
+
+.acc-sec { display: flex; flex-direction: column; gap: 4px; }
+.acc-sec h3 {
+  margin: 2px 0 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.acc-note {
+  margin-left: 5px;
+  font-size: 10.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--faint);
+}
+
+.acc-list { display: flex; flex-direction: column; gap: 4px; }
+
+.acc-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: var(--field);
+  border: 1px solid var(--line);
+}
+.acc-row.owner { border-color: rgba(217, 184, 255, .3); background: rgba(168, 107, 255, .1); }
+
+.acc-dot {
+  width: 7px; height: 7px; flex: 0 0 auto;
+  border-radius: 50%;
+  background: rgba(178, 140, 255, .3);
+}
+.acc-dot.on { background: var(--accent); box-shadow: 0 0 8px var(--glow); }
+
+.acc-main { flex: 1 1 auto; min-width: 0; }
+.acc-name { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acc-ids { font-size: 10.5px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.acc-chip {
+  flex: 0 0 auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--faint);
+  border: 1px solid var(--line);
+}
+.acc-chip.on { color: var(--accent-2); border-color: rgba(217, 184, 255, .4); background: rgba(168, 107, 255, .12); }
+.acc-chip.own { color: var(--accent-2); border-color: rgba(217, 184, 255, .45); background: rgba(168, 107, 255, .16); }
+
+.acc-del { flex: 0 0 auto; font-size: 11.5px; }
+.acc-empty { margin: 2px 0; font-size: 12px; font-style: italic; color: var(--faint); }
+
+/* ------------------------------------------------------------ XML */
+
+.xml {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0 14px 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(8, 4, 16, .5);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.xml-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+
+/* linha que diz qual arquivo está aberto (abas vehicles.meta / carcols.meta) */
+.note {
+  margin: 0;
+  padding: 7px 9px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: rgba(150, 100, 255, .1);
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+}
+.note b { color: var(--accent-2); }
+.xml-grid label { display: grid; gap: 2px; font-size: 10.5px; color: var(--muted); }
+.xml-grid input {
+  height: 26px; padding: 0 6px; border-radius: 7px;
+  border: 1px solid var(--line); background: rgba(0, 0, 0, .4);
+  color: var(--ink); font: inherit; font-size: 12px;
+}
+#xmlText {
+  flex: 1 1 auto;
+  min-height: 90px;
+  width: 100%; resize: none;
+  padding: 8px; border-radius: 8px;
+  border: 1px solid var(--line); background: rgba(0, 0, 0, .45);
+  color: var(--accent-2); font: 11.5px/1.4 Consolas, "Courier New", monospace;
+}
+.xml-actions { display: flex; gap: 6px; }
+.xml-actions .btn { flex: 1; height: 30px; font-size: 12.5px; }
+
+/* ------------------------------------------------------------ rodapé */
+
+.foot {
+  padding: 10px 14px 12px;
+  display: grid;
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  background: rgba(4, 2, 10, .45);
+}
+.foot-row { display: grid; grid-template-columns: 1fr 1.5fr 1.5fr .6fr .7fr; gap: 6px; }
+
+.btn {
+  height: 33px;
+  padding: 0 9px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--field);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 12.5px;
+  transition: background .12s, transform .06s;
+}
+.btn:hover { background: rgba(178, 140, 255, .17); }
+.btn:active { transform: translateY(1px); }
+.btn.primary {
+  height: 37px; font-size: 14px; color: #fff;
+  background: linear-gradient(180deg, #7d3ff0, var(--accent-deep));
+  border-color: rgba(168, 107, 255, .7);
+  box-shadow: 0 4px 18px rgba(106, 43, 216, .45);
+}
+.btn.primary:hover { background: linear-gradient(180deg, #8f55ff, #7538e6); }
+.btn.save { border-color: rgba(98, 240, 192, .45); color: var(--ok); background: rgba(98, 240, 192, .1); }
+.btn.save:hover { background: rgba(98, 240, 192, .18); }
+.btn.tiny { height: 26px; font-size: 12px; padding: 0 9px; flex: 0 0 auto; }
+.btn.warn { background: rgba(255, 122, 224, .14); border-color: rgba(255, 122, 224, .5); color: var(--warn); }
+.btn.warn:hover { background: rgba(255, 122, 224, .24); }
+.btn.confirm { background: var(--bad); border-color: var(--bad); color: #fff; box-shadow: none; }
+.btn:disabled, .link:disabled { opacity: .5; cursor: default; }
+.btn.unlocked { background: rgba(168, 107, 255, .22); border-color: rgba(168, 107, 255, .75); color: var(--accent-2); }
+#metaText:disabled { opacity: .6; cursor: default; color: var(--muted); }
+
+/* ------------------------------------------------------------ aviso */
+
+.toast {
+  position: absolute;
+  z-index: 3;
+  left: 14px; right: 14px; bottom: 104px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(8, 4, 16, .96);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  font-size: 12.5px;
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+  transition: opacity .18s, transform .18s;
+}
+.toast.show { opacity: 1; transform: none; }
+.toast.ok  { border-left-color: var(--ok); }
+.toast.bad { border-left-color: var(--bad); }
+.toast.warn { border-left-color: var(--warn); }
+
+@media (prefers-reduced-motion: reduce) {
+  .panel, .result { animation: none; }
+  /* sem a contagem animada, a barrinha não diz nada: some (a caixa continua fechando sozinha pelo tempo) */
+  .result .rbar { display: none; }
+  .toast, .btn, .tab, .stp, .sw .knob, .sw .knob::after, .rng::-webkit-slider-thumb { transition: none; }
+}
+
+/* ------------------------------------------------------------ barra de diagnóstico (logs do carro) */
+
+.log {
+  position: relative;
+  z-index: 1;
+  margin: 0 14px 8px;
+  border-radius: 9px;
+  background: rgba(10, 12, 20, .45);
+  border: 1px solid var(--line-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.log-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  color: var(--muted);
+}
+
+.log-head b { color: var(--ink); font-size: 12px; }
+
+.log-sum { margin-left: auto; font-size: 11px; }
+.log-sum.hot { color: var(--warn); }
+.log-sum.cold { color: var(--ok); }
+
+.log-list {
+  max-height: 126px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 9px 7px;
+  list-style: none;
+}
+
+.log-list li { position: relative; padding-left: 14px; margin-top: 3px; }
+
+.log-list li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: .55em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .9;
+}
+
+.log-ok { color: var(--muted); }
+.log-warn { color: var(--warn); }
+.log-bad { color: var(--bad); }
+
+.log.folded .log-list { display: none; }
+
+/* na aba Acesso e nos editores de arquivo o diagnóstico não faz sentido */
+#app.access-mode .log { display: none; }

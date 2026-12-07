@@ -1,0 +1,39 @@
+-- ============================================================================
+-- AS DICAS DO FULLMEC (a faixa translúcida dentro de cada barra) — 1.16.0
+-- ============================================================================
+-- Este arquivo é só EXPLICAÇÃO: nada aqui é carregado pelo FiveM. As opções de
+-- verdade estão em config.lua (ShowRealHints, RealHintBands, ClassNames) e os
+-- números estão em hints.lua (Config.RealHints).
+--
+-- NADA aqui é forçado. A faixa não trava o valor, não aplica nada no carro e não
+-- pode ser arrastada (pointer-events: none). Ela só mostra ONDE ficam os números
+-- dos carros de verdade daquela classe, medidos nos arquivos deste servidor:
+-- 310 entradas de handling, 282 delas com a classe conhecida pelo vehicles.meta,
+-- mais os 28 modelos reais de CBikeHandlingData (a aba Moto).
+--
+-- Como ler:
+--   faixa dourada   = zona típica (25%..75% dos carros reais). Dentro = pode manter.
+--   halo roxo       = o que existe na rua (2%..98%), com os outliers de fora.
+--   risquinho       = a mediana daqueles carros.
+--   faixa roxa      = você está FORA da zona típica (a mesma faixa, outro tom):
+--                     na explicação aparece "vale subir" ou "vale descer".
+--   fora das duas   = "balancear": não está proibido, está fora do padrão da classe.
+--
+-- A trava de segurança continua sendo o min/max de Config.Fields, e a dica não
+-- muda ela em nada: você pode arrastar até o limite que o config permite, com a
+-- faixa dourada ou não. Liga e desliga no botão "Dicas" do topo (a preferência
+-- fica salva no navegador do jogador).
+--
+-- Por classe: a chave de Config.RealHints é o NÚMERO que GetVehicleClass devolve.
+-- O enum do GTA V tem buracos que enganaram a 1.15.0 (ela achava 19 = bicicleta;
+-- 19 é MILITAR e 13 é que é bicicleta):
+--   0 compacto   1 sedan    2 SUV     3 cupê     4 muscle       5 clássico    6 esporte
+--   7 super      8 moto     9 off-road 10 industrial 11 utilitário 12 van      13 bicicleta
+--   14 barco     15 heli    16 avião   17 serviço  18 emergência 19 militar   20 comercial
+--   21 trem      22 fórmula
+-- Classe sem dados no servidor = menu aberto sem nenhuma faixa, sem erro.
+--
+-- De onde vieram os números (script gerador, fora do resource):
+--   vehicles.meta  -> handlingId + vehicleClass de cada modelo
+--   handling.meta  -> os valores de cada campo daqueles modelos
+--   percentis 2/25/50/75/98 por campo, recortados pelo min/max do painel.

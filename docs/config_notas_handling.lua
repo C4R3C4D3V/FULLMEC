@@ -1,0 +1,56 @@
+-- ============================================================================
+-- NOME DA HANDLING: por que o painel mostra um nome e o jogo usa outro (1.15.0)
+-- ============================================================================
+-- O jogo NÃO procura a handling pelo nome do carro: ele procura pelo <handlingId>
+-- escrito no vehicles.meta do modelo. O nome no topo do FULLMEC vem de
+-- GetDisplayNameFromVehicleModel (o gameName), e os dois não são iguais em todo carro.
+--
+-- O caso real deste servidor: o Sanchez aparece como SANCHEZ01, mas o vehicles.meta
+-- dele diz <handlingId>SANCHEZ</handlingId>. Antes, o FULLMEC gravava
+-- <handlingName>SANCHEZ01</handlingName> no data/handling.meta. Nenhum carro lê esse
+-- nome: o menu mostrava o valor, o Salvar funcionava, e depois de reiniciar o carro
+-- voltava exatamente ao de fábrica.
+--
+-- Agora o nome efetivo é resolvido nesta ordem (server.lua, handlingNameFor):
+--   1) Config.HandlingNames          correção manual, manda em tudo
+--   2) <handlingId> do vehicles.meta do resource do carro (carro addon = exato)
+--   3) a dica que o client mandou (hash do modelo conferido no client)
+--   4) o nome do modelo confirmado pelo hash (SANCHEZ01 -> sanchez -> SANCHEZ)
+--   5) o nome do painel (como era antes)
+--
+-- O painel mostra o nome efetivo no cabeçalho ("SANCHEZ01 · handling SANCHEZ") e no
+-- campo "Nome do handling" da aba XML. Config.ShowHandlingName = false esconde.
+--
+-- NO CONSOLE:
+--   fullmec_names   lista cada tune: nome do painel -> nome que o jogo lê, o bloco
+--                   (carro/moto) e como o nome foi decidido. É o diagnóstico do
+--                   "salvei e voltou ao normal".
+--   fullmec_force   a mesma passada do boot, na mão.
+--
+-- A entrada escrita pela versão antiga (com o nome do painel) continua no arquivo
+-- data/handling.meta até o próximo forçar. Se ela for recuperada como tune no boot e
+-- cair no mesmo nome de um tune real, o FULLMEC mantém só o mais recente e avisa no
+-- console em vez de escrever dois itens com o mesmo <handlingName>.
+
+-- ============================================================================
+-- MOTO: aba Moto, números reais e o bloco CBikeHandlingData (1.15.0)
+-- ============================================================================
+-- O empino, a inclinação na curva e o giro no ar moram no <Item type=
+-- "CBikeHandlingData"> dentro do <SubHandlingData>. As natives de handling só aceitam
+-- "CHandlingData", então nenhum desses campos pode ser lido ou aplicado por script:
+-- eles valem pelo arquivo (data/handling.meta ou o handling.meta do pack), depois de
+-- Salvar + restart do FULLMEC (ou respawn da moto).
+--
+-- A detecção de moto agora usa três sinais (IsThisModelABike, IsThisModelAQuadbike e a
+-- classe do veículo 8/19). Com uma native só faltando na build, a aba Moto some e o
+-- tune era salvo no bloco de CARRO.
+--
+-- Config.BikeRefs guarda os números de fábrica de cada moto, medidos nos arquivos deste
+-- servidor (28 modelos). Eles são obrigatórios: um <Item> de handling substitui a
+-- entrada INTEIRA, então campo que não vai no arquivo vira zero. Sem a referência, a
+-- moto perdia a inclinação (fLeanFwdForceMult, fFullAnimAngle, fWheelieSteerMult...) e
+-- ficava inpilotável mesmo sem ninguém ter mexido na aba Moto.
+--
+-- Na passada de forçar, todo tune marcado como carro que na verdade é uma moto conhecida
+-- tem os campos da aba Moto repostos com os números reais do modelo (repairBikeTunes).
+-- É o conserto dos tunes salvos entre a 1.13 e a 1.14, quando a detecção estava errada.

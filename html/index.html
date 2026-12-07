@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FULLMEC</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="app" class="hidden">
+  <section class="panel" role="dialog" aria-label="Editor de handling">
+
+    <!-- desenho de fundo (oficina): engrenagens, mola, pistão, pneu, parafusos.
+         É SVG puro dentro do próprio html — não precisa de arquivo no fxmanifest.
+         Para tirar: Config.Decor = false no config.lua -->
+    <svg class="deco" aria-hidden="true" viewBox="0 0 540 1000" preserveAspectRatio="xMidYMid slice"
+         fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <defs>
+        <g id="gear">
+          <circle r="90" stroke-width="26" stroke-dasharray="17 19" />
+          <circle r="62" />
+          <circle r="21" />
+          <path stroke-width="7" d="M0,-60 L0,-24 M52,-30 L24,-14 M52,30 L24,14 M0,60 L0,24 M-52,30 L-24,14 M-52,-30 L-24,-14" />
+        </g>
+        <g id="bolt">
+          <polygon points="16,0 8,13.9 -8,13.9 -16,0 -8,-13.9 8,-13.9" />
+          <circle r="7" />
+        </g>
+        <g id="socket">
+          <circle r="27" />
+          <polygon points="14,0 7,12.1 -7,12.1 -14,0 -7,-12.1 7,-12.1" />
+        </g>
+        <g id="cross">
+          <path d="M-9,0 H9 M0,-9 V9" />
+        </g>
+        <g id="spanner">
+          <path d="M-27,-148 A 30 30 0 1 0 27,-148 L 27,-126 L 14,-112 L 14,96 A 26 26 0 1 1 -14,96 L -14,-112 L -27,-126 Z" />
+          <circle cy="112" r="14" />
+        </g>
+        <g id="disc">
+          <circle r="70" stroke-width="4" />
+          <circle r="52" stroke-dasharray="6 8" />
+          <circle r="20" />
+          <path stroke-width="3" d="M0,-20 L0,-50 M17,-10 L43,-25 M17,10 L43,25 M0,20 L0,50 M-17,10 L-43,25 M-17,-10 L-43,-25" />
+          <rect x="-17" y="-96" width="34" height="34" rx="9" />
+        </g>
+        <g id="gauge">
+          <path d="M-60,0 A 60 60 0 0 1 60,0" stroke-width="4" />
+          <path stroke-width="2" d="M-60,0 L-46,0 M-52,-30 L-40,-23 M-30,-52 L-23,-40 M0,-60 L0,-46 M30,-52 L23,-40 M52,-30 L40,-23 M60,0 L46,0" />
+          <path d="M0,0 L32,-38" stroke-width="4" />
+          <circle r="7" />
+        </g>
+        <g id="shift">
+          <path stroke-width="4" d="M-40,-40 V40 M40,-40 V40 M-40,0 H40" />
+          <path stroke-dasharray="5 7" stroke-width="2" d="M0,-40 V40" />
+          <circle cx="-40" cy="-40" r="9" /><circle cx="-40" cy="40" r="9" />
+          <circle cx="40" cy="-40" r="9" /><circle cx="40" cy="40" r="9" />
+          <circle cy="-40" r="9" />
+        </g>
+        <g id="plug">
+          <rect x="-13" y="-74" width="26" height="20" rx="6" />
+          <polygon points="18,-40 9,-24 -9,-24 -18,-40 -9,-56 9,-56" />
+          <rect x="-11" y="-24" width="22" height="40" rx="4" />
+          <path stroke-width="2" d="M-11,-14 H11 M-11,-4 H11 M-11,6 H11" />
+          <path d="M0,16 V34 H12 V26" />
+        </g>
+        <g id="oilcan">
+          <path d="M-30,12 L-26,-24 L26,-24 L30,12 Z" />
+          <path d="M-26,-24 L-20,-46 H20 L26,-24" />
+          <path stroke-width="4" d="M18,-46 L56,-76" />
+          <path d="M-20,-46 V-58 H-6 V-46" />
+          <path d="M-26,-4 C-42,-2 -44,14 -28,16" />
+          <circle cx="60" cy="-84" r="5" />
+        </g>
+        <g id="pulley">
+          <circle cx="-46" r="26" /><circle cx="46" r="34" />
+          <circle cx="-46" r="8" /><circle cx="46" r="10" />
+          <path d="M-46,-26 L46,-34 M-46,26 L46,34" />
+        </g>
+        <g id="tread">
+          <path stroke-width="2" d="M-170,-16 H170 M-170,16 H170" />
+          <path stroke-width="4" d="M-156,-12 L-136,12 M-116,-12 L-96,12 M-56,-12 L-36,12 M4,-12 L24,12 M64,-12 L84,12 M124,-12 L144,12" />
+        </g>
+      </defs>
+
+      <!-- engrenagens -->
+      <use href="#gear" transform="translate(452,92) scale(.95)" />
+      <use href="#gear" transform="translate(322,208) scale(.46)" />
+      <use href="#gear" transform="translate(48,946) scale(1.6)" />
+      <use href="#gear" transform="translate(236,846) scale(.34)" />
+
+      <!-- roda com pneu -->
+      <g transform="translate(474,886)">
+        <circle r="96" stroke-width="4" />
+        <circle r="76" stroke-width="14" stroke-dasharray="10 12" />
+        <circle r="44" />
+        <path stroke-width="4" d="M0,-44 L0,-19 M38,-22 L16,-9 M38,22 L16,9 M0,44 L0,19 M-38,22 L-16,9 M-38,-22 L-16,-9" />
+      </g>
+
+      <!-- mola de suspensão -->
+      <g transform="translate(498,452)">
+        <path stroke-width="5" d="M-32,-104 H32 M-32,92 H32" />
+        <ellipse cy="-80" rx="27" ry="8" />
+        <ellipse cy="-54" rx="27" ry="8" />
+        <ellipse cy="-28" rx="27" ry="8" />
+        <ellipse cy="-2" rx="27" ry="8" />
+        <ellipse cy="24" rx="27" ry="8" />
+        <ellipse cy="50" rx="27" ry="8" />
+        <ellipse cy="76" rx="27" ry="8" />
+      </g>
+
+      <!-- pistão -->
+      <g transform="translate(86,486) rotate(16)">
+        <rect x="-31" y="-152" width="62" height="68" rx="10" />
+        <path stroke-width="2" d="M-31,-130 H31 M-31,-114 H31" />
+        <path d="M-11,-84 L-8,34 M11,-84 L8,34" />
+        <circle cy="54" r="22" />
+        <circle cy="54" r="9" />
+      </g>
+
+      <!-- chave inglesa -->
+      <use href="#spanner" transform="translate(206,116) rotate(24) scale(.55)" />
+      <!-- polias / correia -->
+      <use href="#pulley" transform="translate(214,366) scale(.72)" />
+      <!-- manômetro -->
+      <use href="#gauge" transform="translate(350,336) scale(.62)" />
+      <!-- grade do câmbio -->
+      <use href="#shift" transform="translate(268,556) scale(.72)" />
+      <!-- disco de freio com pinça -->
+      <use href="#disc" transform="translate(152,620) scale(.62)" />
+      <!-- regador de óleo -->
+      <use href="#oilcan" transform="translate(322,764) scale(.8)" />
+      <!-- vela -->
+      <use href="#plug" transform="translate(452,646) scale(.78)" />
+      <!-- desenho da banda do pneu no chão -->
+      <use href="#tread" transform="translate(280,974) scale(.86)" />
+
+      <!-- parafusos e soquetes -->
+      <use href="#bolt" transform="translate(150,120)" />
+      <use href="#bolt" transform="translate(262,318) scale(.8)" />
+      <use href="#bolt" transform="translate(404,596) scale(.9)" />
+      <use href="#bolt" transform="translate(120,772) scale(.7)" />
+      <use href="#bolt" transform="translate(352,958) scale(.85)" />
+      <use href="#bolt" transform="translate(466,236) scale(.72)" />
+      <use href="#bolt" transform="translate(198,866) scale(.62)" />
+      <use href="#bolt" transform="translate(88,646) scale(.66)" />
+      <use href="#socket" transform="translate(250,652)" />
+      <use href="#socket" transform="translate(414,352) scale(.78)" />
+      <use href="#socket" transform="translate(100,180) scale(.66)" />
+      <use href="#socket" transform="translate(466,806) scale(.7)" />
+
+      <!-- marcações de projeto -->
+      <g stroke-width="2" opacity=".8">
+        <path d="M148,258 H398 M148,248 V268 M398,248 V268" />
+        <path d="M64,624 V824 M54,624 H74 M54,824 H74" />
+        <path d="M296,132 L436,272" stroke-dasharray="7 9" />
+        <path d="M356,624 V704 M346,624 H366 M346,704 H366" />
+        <path d="M128,926 H344 M128,916 V936 M344,916 V936" />
+        <path d="M168,412 L110,542" stroke-dasharray="7 9" />
+      </g>
+      <g stroke-width="2">
+        <use href="#cross" transform="translate(96,236)" />
+        <use href="#cross" transform="translate(318,470)" />
+        <use href="#cross" transform="translate(486,700)" />
+        <use href="#cross" transform="translate(176,930)" />
+        <use href="#cross" transform="translate(436,468)" />
+        <use href="#cross" transform="translate(254,146)" />
+        <use href="#cross" transform="translate(376,872)" />
+        <use href="#cross" transform="translate(74,872)" />
+      </g>
+      <path stroke-width="3" d="M26,54 V26 H54 M486,26 H514 V54 M514,946 V974 H486 M54,974 H26 V946" />
+    </svg>
+
+    <header class="head">
+      <div class="brand">
+        <span class="dot" aria-hidden="true"></span>
+        <div class="title">
+          <h1>Fullmec</h1>
+          <p class="sub"><span id="vehName">—</span><span id="credit" class="credit hidden"></span></p>
+        </div>
+      </div>
+      <div class="head-right">
+        <span id="tuneChip" class="chip hidden" title="Tuning LSCustoms instalado neste carro (padrão do GTA V)"></span>
+        <span id="rankChip" class="chip hidden" title="seu nível de staff no FULLMEC"></span>
+        <span id="chgChip" class="chip mod hidden">0 alterados</span>
+        <span id="savedChip" class="chip ok hidden">Tune salvo</span>
+        <button id="btnDelete" class="link hidden" title="Apaga o tune salvo deste carro no servidor">apagar</button>
+        <button id="btnClose" class="x" title="Fechar (ESC) — o que está na tela é salvo sozinho" aria-label="Fechar">✕</button>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="find">
+        <input id="search" type="search" placeholder="Buscar ajuste (ex.: freio, grip, mola)" autocomplete="off">
+        <button id="btnCalibrate" class="btn tiny" type="button"
+                title="Ler o carro: usa a classe dele e o nome do modelo para achar o carro real parecido e preencher os sliders com os valores dentro das faixas de dica — padrão realista do GTA V. Depois você revisa e manda o que quiser.">Calibrar</button>
+      </div>
+      <label class="opac" title="Transparência do menu">
+        <span>Vidro</span><input type="range" id="opac" min="50" max="100" value="76">
+      </label>
+      <div class="switches">
+        <label class="sw" title="Mostrar só os ajustes que você já mexeu">
+          <input type="checkbox" id="onlyChanged"><span class="knob"></span><span class="txt">Só alterados</span>
+        </label>
+        <label class="sw" id="liveSw" title="Aplica no carro quase na hora (por padrão 0,1s depois de você parar de mexer na barra). Desligue para usar só o botão Atualizar.">
+          <input type="checkbox" id="live" checked><span class="knob"></span><span class="txt">Ao vivo</span>
+        </label>
+        <label class="sw" title="Deixa você dirigir o carro e usar o mouse no menu. ESC volta a editar.">
+          <input type="checkbox" id="drive"><span class="knob"></span><span class="txt">Dirigir</span>
+        </label>
+        <label class="sw" title="Mostrar a explicação de cada ajuste embaixo do slider">
+          <input type="checkbox" id="docs"><span class="knob"></span><span class="txt">Explicações</span>
+        </label>
+        <label class="sw" title="Faixa translúcida dentro de cada barra: onde os números dos carros REAIS desta classe ficam. É DICA — não trava, não aplica e não pode ser arrastada.">
+          <input type="checkbox" id="hints" checked><span class="knob"></span><span class="txt">Dicas</span>
+        </label>
+      </div>
+    </div>
+
+    <div id="tabsWrap" class="tabs-wrap">
+      <button id="tabsPrev" class="tabs-arrow hidden" type="button" title="Voltar nas abas">&#8249;</button>
+      <nav id="tabs" class="tabs" aria-label="Categorias"></nav>
+      <button id="tabsNext" class="tabs-arrow hidden" type="button" title="Mais abas (vehicles.meta, carcols.meta)">&#8250;</button>
+    </div>
+
+    <div id="rebuildBar" class="rebuild hidden">
+      <span id="rebuildTxt"></span>
+      <button id="btnRebuild" class="btn tiny warn">Recriar carro</button>
+    </div>
+
+    <!-- o que o JOGO montou: data/handling.meta é lido no start do FULLMEC, então um tune
+         salvo depois disso está no arquivo mas ainda não no jogo. Esta barra diz isso com
+         o nome do campo, em vez de você descobrir no feeling do carro. -->
+    <div id="mountBar" class="rebuild mount hidden">
+      <span id="mountTxt"></span>
+      <button id="btnMountRebuild" class="btn tiny warn" title="Refaz este carro agora, no mesmo lugar, para o jogo montar o câmbio e o peso com o tune salvo">Recriar agora</button>
+    </div>
+
+    <!-- barra de logs: o veredito do conjunto, contado no que está nos sliders agora —
+         muito mole, muito duro, vai escorregar, vai capotar, pode bugar — tudo com base
+         nas medidas da classe (hints.lua) e nas regras físicas do GTA V. -->
+    <section id="logBox" class="log">
+      <header class="log-head">
+        <b>Diagnóstico do carro</b>
+        <span id="logSummary" class="log-sum"></span>
+        <button id="logToggle" class="link" type="button">ocultar</button>
+      </header>
+      <ul id="logList" class="log-list"></ul>
+    </section>
+
+    <!-- resumo que abre ao clicar em "Atualizar handling":
+         o que já valeu no carro x o que só vale por inteiro recriando o carro -->
+    <section id="resultBox" class="result hidden" role="status" aria-live="polite" title="Fica 5 s aberta e fecha sozinha; clique nela para fechar antes">
+      <header class="result-top">
+        <h2 id="resTitle">Resumo da atualização</h2>
+        <button id="resClose" class="x" title="Fechar o resumo" aria-label="Fechar o resumo">✕</button>
+      </header>
+      <div class="result-cols">
+        <div class="rc now">
+          <h3 class="rct">Já vale agora</h3>
+          <ul id="resNow" class="rcList"></ul>
+        </div>
+        <div class="rc wait">
+          <h3 class="rct">Só depois de recriar o carro</h3>
+          <ul id="resLater" class="rcList"></ul>
+        </div>
+      </div>
+      <div class="result-foot">
+        <span id="resHint" class="rhint"></span>
+        <button id="resRebuild" class="btn tiny warn hidden">Recriar carro</button>
+      </div>
+      <!-- a barrinha é a contagem de tempo: quando ela acaba, a caixa fecha sozinha -->
+      <span class="rbar" aria-hidden="true"></span>
+    </section>
+
+    <details id="help" class="help">
+      <summary>Como usar</summary>
+      <ul>
+        <li><b>Arraste o slider.</b> Ele é o controle principal e anda sempre dentro das <b>travas</b> (os números pequenos embaixo dele): não dá para passar do limite nem buguar o carro.</li>
+        <li><b>− / +</b> dos lados do slider ajustam de pouco em pouco. <b>Segure</b> o botão e ele continua andando sozinho.</li>
+        <li>Se quiser um valor exato, <b>clique no número</b> do canto e digite (aceita vírgula). Não é obrigatório.</li>
+        <li>Slider magenta = já alterado. A <b>marquinha clara</b> no trilho é o valor original; o <b>↺</b> volta só aquele ajuste. O selo <b>recria</b> avisa que aquele ajuste só pega por inteiro depois de recriar o carro.</li>
+        <li>Clique no <b>?</b> para ler o que aquele ajuste faz, sem ligar as explicações de todos.</li>
+        <li>A <b>faixa dourada</b> dentro da barra é a <b>dica</b>: a zona onde os <b>carros reais desta classe</b> ficam, medida nos arquivos do servidor. Ela <b>não trava nada</b> — não dá para arrastá-la e o limite do slider continua sendo o do config. <b>Dicas</b> no topo liga e desliga.</li>
+        <li>A <b>linha tracejada com contorno</b> é a <b>sugestão do carro real</b> (<b>realistic.lua</b>, pesquisado na internet no formato <b>realistic handling + nome do carro</b> e convertido da ficha): o traço é o alvo, o contorno é a <b>margem de 10% para cada lado</b>. Ao lado do número aparece <b>de onde</b> cada valor saiu (ficha do carro, ou mediana da classe quando a ficha não entrega aquele campo) e com que <b>% de semelhança</b> ele foi comparado. <b>Nada é aplicado por causa dela</b> — nem o valor, nem o carro.</li>
+        <li id="helpHints" class="hidden"></li>
+        <li><b>Peso, força do motor e marcha</b> nascem do handling que o <b>jogo leu no spawn</b> do carro — e o <b>data/handling.meta</b> do FULLMEC é lido no <b>start do resource</b>. Salvou depois disso? A <b>barra dourada</b> aparece: <b>Recriar agora</b> conserta este carro na hora, e <b>restart FULLMEC</b> conserta todos (no console, <b>fullmec_verificar</b> prova o que o jogo montou).</li>
+        <li><b>Ao vivo</b> aplica o ajuste no carro na hora, sem confirmar nada (vale para qualquer campo que o jogo expõe por script — motor, vetores, os botões <b>−/+</b> e a caixa de número também). <b>Dirigir</b> deixa você testar o carro com o menu aberto.</li>
+        <li><b>Fechar salva sozinho</b>: ao fechar (ESC, ✕ ou saindo do carro), o ajuste que está na tela é gravado no servidor. Mexeu e não apertou Salvar? Não perdeu nada.</li>
+        <li><b>Ajuste que precisa de carro novo</b> (número de marchas; peso sem a native de massa) <b>recria o carro sozinho</b>: você continua dentro, no mesmo banco, e o carro leva placa, cor, tuning do LSCustoms, neon, vidros, pneus, vida e combustível.</li>
+        <li><b>Calibrar</b> lê o carro (classe + nome), acha o carro real parecido e preenche os sliders dentro das faixas de dica — padrão realista do GTA V. Depois revise e envie por cima o que quiser.</li>
+        <li>A <b>barra de diagnóstico</b> diz como o carro está ficando: muito mole, muito duro, tendência de capotar, freio fraco para o peso, algo bugging — tudo medido contra a faixa da classe.</li>
+        <li>Ao clicar em <b>Atualizar handling</b> abre o <b>resumo</b>: o que já valeu no carro e o que só pega por inteiro recriando o carro. Ele <b>fecha sozinho em 5 segundos</b> (ou clique nele para fechar antes).</li>
+        <li><b>Salvar</b> grava no servidor e vale para todos que dirigirem esse modelo. <b>XML</b> gera o bloco para colar no handling.meta.</li>
+        <li>Os campos de <b>motor e câmbio</b> precisam de <b>Recriar carro</b> para valer por inteiro — sair e entrar no carro não resolve.</li>
+      </ul>
+    </details>
+
+    <main id="list" class="list"></main>
+    <p id="empty" class="empty hidden"></p>
+
+    <!-- aba Acesso: só aparece para os donos (IDs do config.lua) -->
+    <section id="access" class="access hidden" aria-label="Quem pode usar o FULLMEC">
+      <p class="acc-intro">
+        Quem está nesta lista pode abrir e salvar o FULLMEC. Os <b>donos</b> são fixos pelo ID do servidor, e quem tem <b>nível de staff</b> (adminnv1 a adminnv5) entra sozinho.
+        Quem você adicionar fica guardado pelos <b>identificadores</b> da conta e continua valendo depois de relogar.
+      </p>
+
+      <div class="acc-add">
+        <input id="accInput" type="text" autocomplete="off" spellcheck="false"
+               placeholder="ID do jogador online ou license:… / steam:… / discord:…">
+        <button id="accBtn" class="btn tiny" type="button">Adicionar</button>
+      </div>
+      <p class="acc-hint">
+        ID do servidor só funciona com o jogador online. Para quem está offline, use o identificador.
+        Pelo console do servidor: <b>fullmec_allow license:…</b>
+      </p>
+
+      <div class="acc-sec">
+        <h3>Donos <span class="acc-note">fixos, não saem da lista</span></h3>
+        <div id="accOwners" class="acc-list"></div>
+      </div>
+
+      <div class="acc-sec">
+        <h3>Liberados <span id="accCount" class="acc-note"></span></h3>
+        <div id="accUsers" class="acc-list"></div>
+      </div>
+    </section>
+
+    <section id="xmlBox" class="xml hidden">
+      <div class="xml-grid">
+        <label>Nome do handling<input id="hname" spellcheck="false"></label>
+        <label>strModelFlags<input id="fModel" spellcheck="false"></label>
+        <label>strHandlingFlags<input id="fHandling" spellcheck="false"></label>
+        <label>strDamageFlags<input id="fDamage" spellcheck="false"></label>
+        <label>AIHandling<input id="fAi" spellcheck="false"></label>
+        <label>strAdvancedFlags<input id="fAdv" spellcheck="false"></label>
+      </div>
+      <textarea id="xmlText" spellcheck="false" placeholder="Clique em Gerar XML, ou cole aqui um handling.meta e clique em Importar."></textarea>
+      <div class="xml-actions">
+        <button id="btnGen" class="btn">Gerar XML</button>
+        <button id="btnCopy" class="btn">Copiar</button>
+        <button id="btnImport" class="btn">Importar do texto</button>
+      </div>
+    </section>
+
+    <section id="metaBox" class="xml hidden">
+      <p id="metaInfo" class="note">Escolha <b>vehicles.meta</b> ou <b>carcols.meta</b> na barra de abas para abrir o arquivo do pack deste carro.</p>
+      <textarea id="metaText" spellcheck="false" placeholder="O conteúdo do arquivo aparece aqui."></textarea>
+      <div class="xml-actions">
+        <button id="metaLock" class="btn warn" title="Sem liberar, nada pode ser digitado aqui e nada é gravado">Liberar edição</button>
+        <button id="metaReload" class="btn">Recarregar do arquivo</button>
+        <button id="metaSaveFile" class="btn save" disabled>Salvar no arquivo</button>
+        <button id="metaCopy" class="btn">Copiar</button>
+      </div>
+      <p id="metaLockNote" class="note">Bloqueado por padrão: isto escreve no <b>arquivo real do pack</b>. Confirme para liberar a edição e confirme de novo no Salvar.</p>
+    </section>
+
+    <footer class="foot">
+      <button id="btnApply" class="btn primary">Atualizar handling</button>
+      <div class="foot-row">
+        <button id="btnSave" class="btn save">Salvar</button>
+        <button id="btnReset" class="btn">Restaurar original</button>
+        <button id="btnXml" class="btn">XML</button>
+        <button id="btnClose2" class="btn" title="Fechar — o que está na tela é salvo sozinho">Fechar</button>
+      </div>
+    </footer>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </section>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
